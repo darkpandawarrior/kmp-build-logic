@@ -93,9 +93,9 @@ Read from `gradle/libs.versions.toml` and `gradle-wrapper.properties`:
 
 | | |
 |---|---|
-| Kotlin | 2.5.0-Beta2 |
-| Android Gradle Plugin | 9.6.0-alpha03 |
-| Compose Multiplatform | 1.13.0-beta02 |
+| Kotlin | 2.5.0 |
+| Android Gradle Plugin | 9.6.0-alpha08 |
+| Compose Multiplatform | 1.13.0 |
 | Gradle | 9.9.0-rc-1 |
 | detekt | 2.0.0-alpha.6 |
 | Room (androidx.room3 plugin) | 3.1.0-alpha03 |
