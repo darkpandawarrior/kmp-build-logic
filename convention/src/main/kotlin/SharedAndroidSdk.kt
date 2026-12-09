@@ -7,8 +7,8 @@
  */
 internal const val CompileSdk = 37
 
-/** Minor API level within [CompileSdk]: 37.1. */
-internal const val CompileSdkMinor = 1
+/** Minor API level within [CompileSdk]: 37.2. */
+internal const val CompileSdkMinor = 2
 
 /** Lowest Android version the family supports. Raising it drops devices — a product decision. */
 internal const val MinSdk = 24
