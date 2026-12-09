@@ -119,4 +119,4 @@ That is the command CI runs (`.github/workflows/ci.yml`). `check` pulls in detek
 
 Repo-specific shapes did not make it in: a payment-provider module plugin, a watchOS plugin, a JVM desktop plugin. App-specific flavor dimensions stay in each app, because the apps sell different products. There is no publishing plugin yet, since every consumer still uses `includeBuild`.
 
-Licence: MIT.
+Licence: Apache-2.0. See `LICENSE`.
