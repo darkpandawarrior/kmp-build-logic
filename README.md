@@ -36,7 +36,7 @@ plugins {
 
 android {
     namespace = "com.example.core.data"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig { minSdk = 24 }
 }
 ```
@@ -53,8 +53,8 @@ The three KMP plugins chain: `shared.kmp.library`, then `shared.kmp.compose` app
 | `shared.kmp.compose` | the above plus Compose Multiplatform, the Compose compiler and stability/metrics wiring |
 | `shared.cmp.feature` | the above plus Compose runtime/UI/Material3, Koin, navigation-compose, lifecycle-viewmodel, kotlinx-datetime |
 | `shared.kmp.pure` | Kotlin Multiplatform only: `jvm()`, both iOS targets, `wasmJs { browser(); nodejs() }`. No Android, for leaf modules with no platform SDK |
-| `shared.android.application` | AGP application, Compose compiler, `compileSdk 37`, Java 25 |
-| `shared.android.library` | AGP library for an Android-only module, `compileSdk 37`, `minSdk 24`, Java 25, one release variant |
+| `shared.android.application` | AGP application, Compose compiler, `compileSdk 37.2`, Java 25 |
+| `shared.android.library` | AGP library for an Android-only module, `compileSdk 37.2`, `minSdk 24`, Java 25, one release variant |
 | `shared.android.firebase` | google-services and Crashlytics plugins, Firebase BOM libraries from the consumer's catalog, mapping upload on every build type |
 | `shared.android.lint` | Android Lint with XML and SARIF reports and `checkDependencies` |
 | `shared.test` | JVM/Android unit test stack on `testImplementation`: JUnit, MockK, coroutines-test, Turbine, Koin-test. Does not reach `commonTest` |
