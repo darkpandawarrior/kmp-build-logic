@@ -1,0 +1,40 @@
+name: CI guards
+
+# Reusable. Call from any repo's CI:
+#   jobs:
+#     ci-guards:
+#       uses: darkpandawarrior/kmp-build-logic/.github/workflows/ci-guards.yml@main
+# Runs on ubuntu in seconds: actionlint over every workflow, then scripts/ci-guard.py (retired runner
+# labels, PR workflows with no concurrency block, baselines recorded and verified on different OSes).
+# Each guard exists because the failure it prevents already cost a day; see docs/ci-baselines.md.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: CI guards
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: darkpandawarrior/kmp-build-logic
+          ref: main
+          path: .ci-guard-src
+          sparse-checkout: scripts/ci-guard.py
+          sparse-checkout-cone-mode: false
+      - name: actionlint
+        run: |
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
+          ./actionlint -color -shellcheck= -pyflakes=
+      - name: Structural guards
+        run: |
+          # kmp-build-logic dogfoods this workflow, so its own checkout wins over main (bootstrap).
+          script=.ci-guard-src/scripts/ci-guard.py
+          [ -f scripts/ci-guard.py ] && [ -f convention/build.gradle.kts ] && script=scripts/ci-guard.py
+          python3 "$script" --root .
