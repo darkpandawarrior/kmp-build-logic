@@ -1,0 +1,27 @@
+name: Family CI audit
+
+# Weekly, and on demand. Fails (and so notifies) when any family repo lacks the ci-guards job or
+# violates a guard. Read-only: it clones public repos and reports.
+
+on:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Audit every family repo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/family-audit.sh
