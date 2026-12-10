@@ -12,6 +12,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  ci-guards:
+    uses: ./.github/workflows/ci-guards.yml
+
   build-test:
     runs-on: ubuntu-latest
     steps:

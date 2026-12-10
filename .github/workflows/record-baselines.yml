@@ -1,0 +1,100 @@
+name: Record screenshot baselines
+
+# Reusable. THE family standard for screenshot baselines: they are recorded on the CI runner OS, by a
+# manual dispatch, and committed back to the branch. Never record them on a dev Mac. Roborazzi and
+# Paparazzi render text per OS (and per macOS release), so a baseline recorded on the dev Mac (macOS 27)
+# failed every comparison on GitHub's macOS 26 runner: all 17 Trove baselines and 8 PaymentsLab ones.
+#
+# Caller (give the calling job `permissions: contents: write`):
+#   on: workflow_dispatch
+#   jobs:
+#     record:
+#       permissions: { contents: write }
+#       uses: darkpandawarrior/kmp-build-logic/.github/workflows/record-baselines.yml@main
+#       with: { runner: ubuntu-latest, gradle-task: ':app:recordRoborazziDebug', baseline-path: docs/screenshots }
+#
+# The verify job in the repo's CI must run on the same OS family; mark it `# verifies-baselines`
+# (ci-guards.yml fails the build when the two OS families differ).
+
+on:
+  workflow_call:
+    inputs:
+      runner:
+        description: Must match the OS of the job that verifies the baselines.
+        type: string
+        default: ubuntu-latest
+      gradle-task:
+        type: string
+        required: true
+      baseline-path:
+        type: string
+        required: true
+      java-version:
+        type: string
+        default: '25'
+      android-sdk:
+        description: Install the Android SDK (needed by Android Roborazzi tests).
+        type: boolean
+        default: true
+      submodules:
+        type: string
+        default: recursive
+      strip-java-home:
+        description: Delete machine-specific org.gradle.java.home lines from gradle.properties.
+        type: boolean
+        default: true
+      commit:
+        description: Commit changed baselines back to the dispatching branch (never on the default branch).
+        type: boolean
+        default: true
+
+concurrency:
+  group: record-baselines-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # versionCode often derives from the commit count
+          submodules: ${{ inputs.submodules }}
+      - uses: actions/setup-java@v6
+        with:
+          java-version: ${{ inputs.java-version }}
+          distribution: corretto
+      - name: Use the CI JDK (strip machine-specific java.home)
+        if: ${{ inputs.strip-java-home }}
+        run: sed -i.bak '/^org\.gradle\.java\.home/d; /^org\.gradle\.java\.installations\.paths/d' gradle.properties && rm -f gradle.properties.bak
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: android-actions/setup-android@v4.0.4
+        if: ${{ inputs.android-sdk }}
+      - run: chmod +x ./gradlew
+      - name: Record
+        run: ./gradlew ${{ inputs.gradle-task }}
+      - name: Commit re-recorded baselines
+        if: ${{ inputs.commit && github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
+        env:
+          BASELINE_PATH: ${{ inputs.baseline-path }}
+        run: |
+          if git diff --quiet -- "$BASELINE_PATH" && [ -z "$(git ls-files --others --exclude-standard -- "$BASELINE_PATH")" ]; then
+            echo "Baselines unchanged." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$BASELINE_PATH"
+          git commit -m "test(screenshot): re-record baselines on the CI runner"
+          git push origin HEAD:"${GITHUB_REF_NAME}"
+          {
+            echo "Baselines committed to ${GITHUB_REF_NAME}."
+            echo "A push made with the workflow token starts no checks: push an empty commit to re-run CI."
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Note when nothing was committed
+        if: ${{ !inputs.commit || github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+        run: echo "Recorded but not committed (default branch or commit=false). Dispatch from a feature branch to commit." | tee -a "$GITHUB_STEP_SUMMARY"
